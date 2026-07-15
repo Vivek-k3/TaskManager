@@ -1,0 +1,19 @@
+{
+  "name": "quick-commerce-api",
+  "version": "1.0.0",
+  "description": "Unified API for Indian quick-commerce platforms (Blinkit, Zepto, Swiggy Instamart, BigBasket, DMart, JioMart, Flipkart Minutes) and e-commerce (Amazon, Flipkart, Nykaa, Myntra).",
+  "main": "src/server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  },
+  "license": "MIT"
+}

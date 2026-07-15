@@ -2,6 +2,8 @@
 
 # Documentation for TaskManager [DOC](https://docs.google.com/document/d/1xh9IRuMO4X6AMQsAlHHaPMAnnhQ-AdaSRiMpE6qXLj8/edit?usp=sharing)
 
+> **New:** [`quick-commerce-api/`](quick-commerce-api/README.md) — a unified REST API for product search, live pricing, and delivery ETA across Indian quick-commerce platforms (Blinkit, Zepto, Swiggy Instamart, BigBasket, DMart, JioMart, Flipkart Minutes) and e-commerce (Amazon, Flipkart, Nykaa, Myntra). See its README for quick start and docs.
+
 
 
 # Getting Started with Create React App

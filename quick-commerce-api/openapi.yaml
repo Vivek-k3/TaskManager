@@ -1,0 +1,161 @@
+openapi: 3.0.3
+info:
+  title: Quick Commerce API
+  version: 1.0.0
+  description: |
+    Unified real-time product search, pricing, availability, and delivery ETA
+    across Indian quick-commerce platforms (Blinkit, Zepto, Swiggy Instamart,
+    BigBasket BB Now, DMart Ready, JioMart, Flipkart Minutes) and e-commerce
+    platforms (Amazon, Flipkart, Nykaa, Myntra).
+
+    **Auth:** pass your API key in the `x-api-key` header (or as a Bearer token).
+    Sign up at `POST /v1/account/signup` for a free key with 100 credits.
+
+    **Billing:** 1 API call = 1 credit (search / item / eta); compare = 2 credits.
+    Credits are only charged on successful (2xx) responses. Every metered
+    response carries `x-credits-cost` and `x-credits-remaining` headers.
+servers:
+  - url: http://localhost:4000
+security:
+  - ApiKeyAuth: []
+paths:
+  /v1/account/signup:
+    post:
+      summary: Create an API key (100 free credits)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email }
+                name: { type: string }
+      responses:
+        '201': { description: API key created }
+        '400': { description: Invalid email }
+  /v1/account/usage:
+    get:
+      summary: Credit balance and lifetime usage for the calling key
+      responses:
+        '200': { description: Usage summary }
+        '401': { description: Unknown API key }
+  /v1/platforms:
+    get:
+      summary: List supported platforms (free, unauthenticated)
+      security: []
+      responses:
+        '200': { description: Platform list }
+  /v1/search:
+    get:
+      summary: Search products across platforms (1 credit)
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string }, example: milk }
+        - { name: city, in: query, schema: { type: string }, example: bangalore, description: City id; or pass lat/lng }
+        - { name: lat, in: query, schema: { type: number } }
+        - { name: lng, in: query, schema: { type: number } }
+        - { name: platforms, in: query, schema: { type: string }, example: "blinkit,zepto", description: Comma-separated platform ids; default all }
+        - { name: in_stock, in: query, schema: { type: boolean } }
+        - { name: sort, in: query, schema: { type: string, enum: [price, discount, rating] } }
+        - { name: limit, in: query, schema: { type: integer, maximum: 100, default: 50 } }
+      responses:
+        '200':
+          description: Unified offers across platforms
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  query: { type: string }
+                  city: { type: string }
+                  count: { type: integer }
+                  total: { type: integer }
+                  latency_ms: { type: integer }
+                  results:
+                    type: array
+                    items: { $ref: '#/components/schemas/Offer' }
+        '400': { description: Missing/invalid parameters }
+        '401': { description: Missing or invalid API key }
+        '402': { description: Insufficient credits }
+        '422': { description: Location not serviceable }
+        '429': { description: Rate limited }
+  /v1/item:
+    get:
+      summary: Live price, stock, and delivery for one platform item (1 credit)
+      parameters:
+        - { name: id, in: query, required: true, schema: { type: string }, example: blinkit_p1001 }
+        - { name: platform, in: query, schema: { type: string }, description: Optional if id carries the platform prefix }
+        - { name: city, in: query, schema: { type: string }, example: bangalore }
+        - { name: lat, in: query, schema: { type: number } }
+        - { name: lng, in: query, schema: { type: number } }
+      responses:
+        '200':
+          description: Item offer
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  city: { type: string }
+                  latency_ms: { type: integer }
+                  item: { $ref: '#/components/schemas/Offer' }
+        '404': { description: Item not found / not serviceable }
+  /v1/eta:
+    get:
+      summary: Delivery ETA and store status per quick-commerce platform (1 credit)
+      parameters:
+        - { name: city, in: query, schema: { type: string }, example: bangalore }
+        - { name: lat, in: query, schema: { type: number } }
+        - { name: lng, in: query, schema: { type: number } }
+        - { name: platforms, in: query, schema: { type: string }, example: "blinkit,zepto" }
+      responses:
+        '200': { description: ETA list, fastest first }
+  /v1/compare:
+    get:
+      summary: Price comparison for one product across all platforms (2 credits)
+      parameters:
+        - { name: id, in: query, schema: { type: string }, example: p1001, description: Catalog or platform item id }
+        - { name: q, in: query, schema: { type: string }, description: Free-text alternative to id; best match is compared }
+        - { name: city, in: query, schema: { type: string }, example: bangalore }
+        - { name: lat, in: query, schema: { type: number } }
+        - { name: lng, in: query, schema: { type: number } }
+      responses:
+        '200': { description: Offers sorted by price with best_price summary }
+        '404': { description: No matching product }
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: x-api-key
+  schemas:
+    Offer:
+      type: object
+      properties:
+        platform: { type: string, example: blinkit }
+        platform_name: { type: string, example: Blinkit }
+        platform_type: { type: string, enum: [quick-commerce, ecommerce] }
+        item_id: { type: string, example: blinkit_p1001 }
+        name: { type: string, example: Amul Taaza Toned Milk }
+        brand: { type: string, example: Amul }
+        category: { type: string, example: dairy }
+        quantity: { type: string, example: 500 ml }
+        image_url: { type: string, format: uri }
+        mrp: { type: number, example: 29 }
+        price: { type: number, example: 27 }
+        discount_pct: { type: integer, example: 7 }
+        currency: { type: string, example: INR }
+        in_stock: { type: boolean }
+        stock_qty: { type: integer }
+        rating: { type: number, example: 4.5 }
+        rating_count: { type: integer }
+        buy_link: { type: string, format: uri }
+        delivery:
+          type: object
+          properties:
+            type: { type: string, enum: [instant, standard] }
+            store_status: { type: string, enum: [open, closed, not-serviceable] }
+            eta_minutes: { type: integer, nullable: true, example: 9 }
+            eta_text: { type: string, example: 9 mins }
